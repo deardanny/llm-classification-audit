@@ -27,4 +27,16 @@ class ContractTests(unittest.TestCase):
             with self.subTest(status=status,ids=ids), self.assertRaises(ValueError):
                 validate_source_ids(status,ids,{1,2})
 
+    def test_source_references_are_order_independent_for_iterators(self):
+        for ids in ([1, 3], [3, 1]):
+            with self.subTest(ids=ids):
+                self.assertTrue(validate_source_ids('match', ids, iter([1, 2, 3])))
+        with self.assertRaises(ValueError):
+            validate_source_ids('match', [3, 4], iter([1, 2, 3]))
+
+    def test_only_integer_source_ids_can_support_a_reference(self):
+        for reference, supplied in [(1, True), (0, False), (1, 1.0)]:
+            with self.subTest(supplied=supplied), self.assertRaises(ValueError):
+                validate_source_ids('match', [reference], [supplied])
+
 if __name__=='__main__':unittest.main()

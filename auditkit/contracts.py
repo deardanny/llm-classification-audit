@@ -23,13 +23,21 @@ def parse_binary(text, expected_id, *, stop_reason):
     return 'off_topic' if value['off_topic'] else 'on_topic'
 
 def validate_source_ids(status, ids, available_ids):
-    """Evidence must point to supplied input spans, not generated quotations."""
+    """Match evidence to supplied integer span IDs in any order, even from an iterator."""
     if status not in ('match', 'no_match', 'insufficient_context'):
         raise ValueError('Unknown status')
     if not isinstance(ids,list) or any(type(x) is not int for x in ids):
         raise ValueError('Source IDs must be integers')
-    if len(set(ids)) != len(ids) or any(x not in available_ids for x in ids):
-        raise ValueError('Invalid source reference')
     if (status == 'match') != bool(ids):
         raise ValueError('Status/evidence mismatch')
-    return True
+    if not ids:
+        return True
+    missing = set(ids)
+    if len(missing) != len(ids):
+        raise ValueError('Invalid source reference')
+    for source_id in available_ids:
+        if type(source_id) is int:
+            missing.discard(source_id)
+            if not missing:
+                return True
+    raise ValueError('Invalid source reference')
